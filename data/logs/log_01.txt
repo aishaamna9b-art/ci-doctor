@@ -1,0 +1,10 @@
+Run pip install -r requirements.txt
+Collecting flask
+  Downloading flask-3.0.0-py3-none-any.whl
+Successfully installed flask-3.0.0
+Run pytest
+============ test session starts ============
+collected 3 items
+tests/test_app.py ..E
+ERROR: ModuleNotFoundError: No module named 'requests'
+Build failed with exit code 1
