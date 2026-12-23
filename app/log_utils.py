@@ -1,3 +1,4 @@
+import re
 import sys
 
 
@@ -6,29 +7,27 @@ def read_log(path):
         return f.read()
 
 
-def extract_error_lines(text):
+def clean_line(line):
+    # Line aarambathula irukkura timestamp-ah remove pannum
+    return re.sub(r"^\d{4}-\d{2}-\d{2}T[\d:.]+Z ?", "", line)
+
+
+def extract_with_context(text, before=3, after=2):
+    lines = [clean_line(l) for l in text.splitlines()]
     keywords = ["error", "failed", "exception"]
-    result = []
-    for line in text.splitlines():
-        lower = line.lower()
-        if any(word in lower for word in keywords):
-            result.append(line)
-    return result
-
-
-def count_errors(lines):
-    return len(lines)
-
-
-def first_error(lines):
-    if lines:
-        return lines[0]
-    return "No error found"
+    keep = set()
+    for i, line in enumerate(lines):
+        if any(word in line.lower() for word in keywords):
+            start = max(0, i - before)
+            end = min(len(lines), i + after + 1)
+            keep.update(range(start, end))
+    return [lines[j] for j in sorted(keep)], len(lines)
 
 
 if __name__ == "__main__":
     path = sys.argv[1]
     text = read_log(path)
-    errors = extract_error_lines(text)
-    print("Errors found:", count_errors(errors))
-    print("First error:", first_error(errors))
+    focused, total = extract_with_context(text)
+    print("Lines kept:", len(focused), "of", total)
+    print("-----")
+    print("\n".join(focused))
