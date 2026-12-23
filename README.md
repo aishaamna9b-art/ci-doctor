@@ -1,0 +1,1 @@
+A multi-agent assistant that reads failing CI logs, finds the root cause, and suggests a fix.
