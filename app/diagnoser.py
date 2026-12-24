@@ -5,6 +5,8 @@ import sys
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+import time
+from google.genai import errors
 
 from log_utils import read_log, extract_with_context
 
@@ -26,11 +28,18 @@ Rules:
 def diagnose(log_text):
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
-    response = client.models.generate_content(
-        model=model,
-        contents=f"<log>\n{log_text}\n</log>",
-        config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
-    )
+    for attempt in range(4):
+        try:
+            response = client.models.generate_content(
+                model=model,
+                contents=f"<log>\n{log_text}\n</log>",
+                config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
+            )
+            break
+        except errors.ServerError:
+            if attempt == 3:
+                raise
+            time.sleep(2 ** (attempt + 1))
     text = response.text.strip()
     text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
     return json.loads(text)
