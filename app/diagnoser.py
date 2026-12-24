@@ -19,7 +19,7 @@ Rules:
 3. 'evidence' must be one exact line copied from the log.
 4. If the log does not show the cause, use category "unknown" and confidence "low".
 5. Reply with JSON only, with these keys: category, root_cause, evidence, fix, confidence.
-   category: missing_dependency, failing_test, syntax_error, config_error, or unknown.
+   category: missing_dependency, failing_test, syntax_error, import_error, config_error, or unknown.
    confidence: high, medium, or low."""
 
 
