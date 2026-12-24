@@ -29,13 +29,11 @@ def diagnose(log_text):
     response = client.models.generate_content(
         model=model,
         contents=f"<log>\n{log_text}\n</log>",
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_PROMPT,
-            response_mime_type="application/json",
-            temperature=0,
-        ),
+        config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
     )
-    return json.loads(response.text)
+    text = response.text.strip()
+    text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+    return json.loads(text)
 
 
 def evidence_ok(result, log_text):
