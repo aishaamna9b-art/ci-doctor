@@ -1,12 +1,12 @@
+import hashlib
 import json
 import os
 import sys
+import time
 
 from dotenv import load_dotenv
 from google import genai
-from google.genai import types
-import time
-from google.genai import errors
+from google.genai import errors, types
 
 from log_utils import read_log, extract_with_context
 
@@ -30,29 +30,47 @@ def get_api_key() -> str:
     if not api_key:
         raise RuntimeError(
             "GEMINI_API_KEY is not set. Add GEMINI_API_KEY=<your-key> to .env "
-            "or pass -e GEMINI_API_KEY=<your-key> when running Docker."
+            "or pass --env-file .env when running Docker."
         )
     return api_key
 
 
+def get_models() -> list:
+    value = (
+        os.environ.get("GEMINI_MODELS")
+        or os.environ.get("GEMINI_MODEL")
+        or "gemini-3.5-flash"
+    )
+    return [m.strip() for m in value.split(",") if m.strip()]
+
+
 def diagnose(log_text):
+    os.makedirs(".cache", exist_ok=True)
+    path = os.path.join(".cache", hashlib.sha256(log_text.encode()).hexdigest() + ".json")
+    if os.path.exists(path):
+        return json.load(open(path, encoding="utf-8"))
+
     client = genai.Client(api_key=get_api_key())
-    model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
-    for attempt in range(4):
-        try:
-            response = client.models.generate_content(
-                model=model,
-                contents=f"<log>\n{log_text}\n</log>",
-                config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
-            )
-            break
-        except errors.ServerError:
-            if attempt == 3:
+    for model in get_models():
+        for attempt in range(3):
+            try:
+                response = client.models.generate_content(
+                    model=model,
+                    contents=f"<log>\n{log_text}\n</log>",
+                    config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
+                )
+                text = response.text.strip()
+                text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+                result = json.loads(text)
+                json.dump(result, open(path, "w", encoding="utf-8"))
+                return result
+            except errors.ServerError:
+                time.sleep(2 ** (attempt + 1))
+            except errors.ClientError as e:
+                if e.code == 429:
+                    break
                 raise
-            time.sleep(2 ** (attempt + 1))
-    text = response.text.strip()
-    text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-    return json.loads(text)
+    raise RuntimeError("All models are busy or out of quota")
 
 
 def evidence_ok(result, log_text):
