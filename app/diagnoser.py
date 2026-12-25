@@ -1,7 +1,7 @@
 import json
 import os
 import sys
-
+import hashlib
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -26,23 +26,33 @@ Rules:
 
 
 def diagnose(log_text):
+    os.makedirs(".cache", exist_ok=True)
+    path = os.path.join(".cache", hashlib.sha256(log_text.encode()).hexdigest() + ".json")
+    if os.path.exists(path):
+        return json.load(open(path, encoding="utf-8"))
+
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-    model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
-    for attempt in range(4):
-        try:
-            response = client.models.generate_content(
-                model=model,
-                contents=f"<log>\n{log_text}\n</log>",
-                config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
-            )
-            break
-        except errors.ServerError:
-            if attempt == 3:
+    models = os.environ.get("GEMINI_MODELS", "gemini-3.5-flash").split(",")
+    for model in models:
+        for attempt in range(3):
+            try:
+                response = client.models.generate_content(
+                    model=model.strip(),
+                    contents=f"<log>\n{log_text}\n</log>",
+                    config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
+                )
+                text = response.text.strip()
+                text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+                result = json.loads(text)
+                json.dump(result, open(path, "w", encoding="utf-8"))
+                return result
+            except errors.ServerError:
+                time.sleep(2 ** (attempt + 1))
+            except errors.ClientError as e:
+                if e.code == 429:
+                    break
                 raise
-            time.sleep(2 ** (attempt + 1))
-    text = response.text.strip()
-    text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-    return json.loads(text)
+    raise RuntimeError("All models are busy or out of quota")
 
 
 def evidence_ok(result, log_text):
