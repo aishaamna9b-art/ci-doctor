@@ -1,0 +1,1 @@
+{"category": "syntax_error", "root_cause": "A SyntaxError occurred in calc.py because a colon was missing from a function definition.", "evidence": "E   SyntaxError: expected ':'", "fix": "Add a colon ':' at the end of the function definition in calc.py on line 1.", "confidence": "high"}

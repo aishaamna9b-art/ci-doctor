@@ -1,0 +1,1 @@
+{"category": "import_error", "root_cause": "Failed to import 'subtract' from 'calc' module during test collection.", "evidence": "E   ImportError: cannot import name 'subtract' from 'calc' (/home/runner/work/ci-practice/ci-practice/calc.py)", "fix": "Ensure the 'subtract' function is defined and properly exported in calc.py.", "confidence": "high"}

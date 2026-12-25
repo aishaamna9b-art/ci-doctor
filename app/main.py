@@ -1,10 +1,19 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from diagnoser import diagnose, evidence_ok
+from diagnoser import diagnose, evidence_ok, get_api_key
 from log_utils import extract_with_context
 
-app = FastAPI(title="CI Doctor")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    get_api_key()
+    yield
+
+
+app = FastAPI(title="CI Doctor", lifespan=lifespan)
 
 
 class LogRequest(BaseModel):

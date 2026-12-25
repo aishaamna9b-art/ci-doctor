@@ -25,8 +25,18 @@ Rules:
    confidence: high, medium, or low."""
 
 
+def get_api_key() -> str:
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError(
+            "GEMINI_API_KEY is not set. Add GEMINI_API_KEY=<your-key> to .env "
+            "or pass -e GEMINI_API_KEY=<your-key> when running Docker."
+        )
+    return api_key
+
+
 def diagnose(log_text):
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    client = genai.Client(api_key=get_api_key())
     model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
     for attempt in range(4):
         try:
