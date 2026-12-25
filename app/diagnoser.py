@@ -1,12 +1,12 @@
+import hashlib
 import json
 import os
 import sys
-import hashlib
+import time
+
 from dotenv import load_dotenv
 from google import genai
-from google.genai import types
-import time
-from google.genai import errors
+from google.genai import errors, types
 
 from log_utils import read_log, extract_with_context
 
@@ -25,19 +25,37 @@ Rules:
    confidence: high, medium, or low."""
 
 
+def get_api_key() -> str:
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError(
+            "GEMINI_API_KEY is not set. Add GEMINI_API_KEY=<your-key> to .env "
+            "or pass --env-file .env when running Docker."
+        )
+    return api_key
+
+
+def get_models() -> list:
+    value = (
+        os.environ.get("GEMINI_MODELS")
+        or os.environ.get("GEMINI_MODEL")
+        or "gemini-3.5-flash"
+    )
+    return [m.strip() for m in value.split(",") if m.strip()]
+
+
 def diagnose(log_text):
     os.makedirs(".cache", exist_ok=True)
     path = os.path.join(".cache", hashlib.sha256(log_text.encode()).hexdigest() + ".json")
     if os.path.exists(path):
         return json.load(open(path, encoding="utf-8"))
 
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-    models = os.environ.get("GEMINI_MODELS", "gemini-3.5-flash").split(",")
-    for model in models:
+    client = genai.Client(api_key=get_api_key())
+    for model in get_models():
         for attempt in range(3):
             try:
                 response = client.models.generate_content(
-                    model=model.strip(),
+                    model=model,
                     contents=f"<log>\n{log_text}\n</log>",
                     config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
                 )

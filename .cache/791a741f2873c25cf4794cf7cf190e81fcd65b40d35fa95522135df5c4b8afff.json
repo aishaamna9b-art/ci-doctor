@@ -1,0 +1,1 @@
+{"category": "failing_test", "root_cause": "A unit test failed because an assertion expected 6 but the function returned 5.", "evidence": "FAILED test_calc.py::test_add - assert 5 == 6", "fix": "Fix the implementation of the add function or update the test expectation in test_calc.py.", "confidence": "high"}

@@ -1,0 +1,1 @@
+{"category": "missing_dependency", "root_cause": "The test module failed to import because the required 'requests' module is missing.", "evidence": "E   ModuleNotFoundError: No module named 'requests'", "fix": "Install the missing dependency using pip (e.g., pip install requests).", "confidence": "high"}

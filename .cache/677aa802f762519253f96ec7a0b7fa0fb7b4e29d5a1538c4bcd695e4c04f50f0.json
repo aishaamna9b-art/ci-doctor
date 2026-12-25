@@ -1,0 +1,1 @@
+{"category": "missing_dependency", "root_cause": "The test failed during collection because the required module 'numpy' is not installed.", "evidence": "E   ModuleNotFoundError: No module named 'numpy'", "fix": "Install the missing dependency by adding numpy to the project requirements or environment (e.g., pip install numpy).", "confidence": "high"}

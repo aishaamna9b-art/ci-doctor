@@ -1,0 +1,1 @@
+{"category": "failing_test", "root_cause": "The test assertion failed because the function add(1, 1) returned 2, but the test expected 3.", "evidence": "E       assert 2 == 3", "fix": "Update the test expectation or fix the add function implementation so that add(1, 1) returns 3.", "confidence": "high"}

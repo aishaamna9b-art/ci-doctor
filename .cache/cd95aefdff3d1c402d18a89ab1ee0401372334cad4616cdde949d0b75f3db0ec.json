@@ -1,0 +1,1 @@
+{"category": "missing_dependency", "root_cause": "The Python module 'requests' is missing, causing a ModuleNotFoundError during test collection.", "evidence": "E   ModuleNotFoundError: No module named 'requests'", "fix": "Install the missing dependency by running 'pip install requests' or adding it to the project requirements.", "confidence": "high"}
